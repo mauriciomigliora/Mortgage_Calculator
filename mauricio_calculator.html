@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mortgage Calculator – Mauricio Cypriano</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --orange:#C8522A;--navy:#1E2D40;--navy2:#2C4159;
+  --ol:#F5E9E3;--om:#E8A088;--cream:#FDFAF7;
+  --td:#1A1F2B;--tm:#4A5568;--tl:#718096;
+  --b:rgba(30,45,64,0.12);--bs:rgba(30,45,64,0.22);
+}
+body{font-family:'DM Sans',sans-serif;background:var(--cream);color:var(--td);min-height:100vh}
+
+/* HEADER */
+.hdr{background:var(--navy);padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:60px;position:sticky;top:0;z-index:10;box-shadow:0 2px 16px rgba(0,0,0,0.18)}
+.hdr-links{display:flex;align-items:center;gap:1.25rem}
+.hdr-links a{color:rgba(255,255,255,0.55);text-decoration:none;font-size:12px;display:flex;align-items:center;gap:5px;transition:color .2s}
+.hdr-links a:hover{color:var(--om)}
+.hdr-name{font-family:'Playfair Display',serif;font-size:18px;color:#fff;font-weight:400}
+.hdr-name span{color:var(--orange)}
+
+/* HERO */
+.hero{background:var(--navy);padding:2.5rem 1rem 4rem;text-align:center;position:relative;overflow:hidden}
+.hero::after{content:'';position:absolute;bottom:-2px;left:0;right:0;height:48px;background:var(--cream);clip-path:ellipse(55% 100% at 50% 100%)}
+.hero-divider{width:44px;height:2px;background:var(--orange);margin:0 auto .75rem}
+.hero-name{font-family:'Playfair Display',serif;font-size:clamp(28px,4vw,44px);font-weight:400;color:#fff;letter-spacing:.02em;margin-bottom:.35rem}
+.hero-name span{color:var(--orange)}
+.hero-title{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,0.38);margin-bottom:1.5rem}
+.hero-badge{display:inline-block;background:rgba(200,82,42,0.18);border:1px solid rgba(200,82,42,0.35);color:var(--om);font-size:11px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;padding:4px 14px;border-radius:20px;margin-bottom:1rem}
+.hero-sub{color:rgba(255,255,255,0.45);font-size:14px;max-width:460px;margin:0 auto;line-height:1.6}
+
+/* MODE TOGGLE */
+.mode-toggle{display:flex;background:#fff;border:1px solid var(--b);border-radius:12px;padding:4px;gap:4px;margin-bottom:1.5rem}
+.mode-btn{flex:1;padding:9px 8px;border:none;border-radius:9px;font-size:13px;font-weight:500;font-family:'DM Sans',sans-serif;cursor:pointer;transition:all .2s;color:var(--tm);background:transparent}
+.mode-btn.active{background:var(--navy);color:#fff}
+
+/* LAYOUT */
+.main-wrap{max-width:980px;margin:-1.5rem auto 0;padding:0 1.25rem 3rem;position:relative;z-index:1}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;align-items:start}
+@media(max-width:700px){
+  .grid{grid-template-columns:1fr}
+  .hdr{height:auto;padding:.75rem 1rem;flex-direction:column;gap:.5rem}
+  .hdr-links{flex-wrap:wrap;justify-content:center;gap:.75rem}
+}
+
+/* CARDS */
+.card{background:#fff;border:1px solid var(--b);border-radius:16px;padding:1.5rem;box-shadow:0 2px 20px rgba(30,45,64,0.06);margin-bottom:1.25rem}
+.card:last-child{margin-bottom:0}
+.card-title{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--orange);margin-bottom:1.25rem;display:flex;align-items:center;gap:8px}
+.card-title::after{content:'';flex:1;height:1px;background:var(--ol)}
+
+/* FIELDS */
+.field{margin-bottom:1.1rem}
+.field label{display:block;font-size:13px;font-weight:500;color:var(--tm);margin-bottom:5px}
+.field select,.field input[type=text],.field input[type=number]{width:100%;padding:9px 12px;border:1px solid var(--bs);border-radius:10px;background:#fff;color:var(--td);font-size:14px;font-family:'DM Sans',sans-serif;appearance:none;cursor:pointer}
+.field select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23718096' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+.field select:focus,.field input:focus{outline:none;border-color:var(--orange)}
+
+/* SLIDERS */
+.slider-row{display:flex;align-items:center;gap:10px}
+.slider-row input[type=range]{flex:1;-webkit-appearance:none;height:4px;background:var(--ol);border-radius:2px;outline:none}
+.slider-row input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;background:var(--orange);border:2px solid #fff;border-radius:50%;box-shadow:0 1px 6px rgba(200,82,42,0.3);cursor:pointer}
+.slider-val{font-size:13px;font-weight:600;color:var(--navy);min-width:82px;text-align:right}
+
+/* TOGGLE SWITCH */
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--b);margin-top:.5rem}
+.toggle-label{font-size:13px;font-weight:500;color:var(--tm)}
+.toggle-switch{position:relative;width:40px;height:22px;cursor:pointer}
+.toggle-switch input{opacity:0;width:0;height:0}
+.toggle-track{position:absolute;inset:0;background:#ddd;border-radius:11px;transition:background .2s}
+.toggle-switch input:checked+.toggle-track{background:var(--orange)}
+.toggle-thumb{position:absolute;top:3px;left:3px;width:16px;height:16px;background:#fff;border-radius:50%;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,0.2)}
+.toggle-switch input:checked~.toggle-thumb{transform:translateX(18px)}
+
+/* RATE HINT */
+.rate-hint{font-size:11px;color:var(--tl);margin-top:4px;display:flex;align-items:center;justify-content:space-between}
+.rate-link{color:var(--orange);cursor:pointer;font-weight:500;text-decoration:underline;background:none;border:none;font-size:11px;font-family:'DM Sans',sans-serif;padding:0}
+
+/* METRICS */
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1rem}
+.metric{background:var(--cream);border:1px solid var(--b);border-radius:12px;padding:.9rem;text-align:center}
+.metric.full{grid-column:1/-1;background:var(--navy);border-color:var(--navy)}
+.metric.highlight{grid-column:1/-1;background:var(--orange);border-color:var(--orange)}
+.metric-label{font-size:10px;color:var(--tl);margin-bottom:4px;font-weight:500;letter-spacing:.04em;text-transform:uppercase}
+.metric.full .metric-label,.metric.highlight .metric-label{color:rgba(255,255,255,0.55)}
+.metric-val{font-size:19px;font-weight:600;color:var(--td);font-family:'Playfair Display',serif}
+.metric.full .metric-val{color:#fff;font-size:26px}
+.metric.highlight .metric-val{color:#fff;font-size:26px}
+
+/* CMHC BADGE */
+.cmhc-note{background:#FFF8F0;border:1px solid #F5C4A0;border-radius:10px;padding:.75rem 1rem;font-size:12px;color:#8B4513;margin-bottom:1rem;display:none}
+.cmhc-note strong{color:var(--orange)}
+
+/* BREAKDOWN */
+.breakdown{border-top:1px solid var(--b);padding-top:.85rem;margin-bottom:.85rem}
+.br-row{display:flex;justify-content:space-between;font-size:13px;padding:3px 0;color:var(--tl)}
+.br-row strong{color:var(--td);font-weight:600}
+.br-row.total-row{border-top:1px solid var(--b);margin-top:4px;padding-top:6px;font-weight:600;color:var(--td)}
+.br-row.total-row strong{color:var(--orange);font-size:14px}
+
+/* GDS BAR */
+.bar-section{margin-top:.85rem}
+.bar-label-row{display:flex;justify-content:space-between;font-size:12px;color:var(--tl);margin-bottom:4px}
+.bar-track{height:8px;background:var(--ol);border-radius:4px;overflow:hidden}
+.bar-fill{height:100%;background:var(--orange);border-radius:4px;transition:width .4s ease,background .4s}
+.bar-status{font-size:12px;margin-top:5px;font-weight:500;line-height:1.4}
+
+/* CHART */
+.chart-wrap{position:relative;height:160px;margin-top:.75rem}
+
+/* ONTARIO TAG */
+.ontario-tag{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--tl);background:var(--cream);border:1px solid var(--b);border-radius:20px;padding:3px 10px;margin-bottom:1rem}
+
+/* CTA */
+.cta-card{background:#fff;border:2px solid var(--orange);border-radius:16px;padding:1.5rem;box-shadow:0 4px 24px rgba(200,82,42,0.1);margin-top:1.25rem}
+.cta-title{font-family:'Playfair Display',serif;font-size:17px;color:var(--navy);margin-bottom:.25rem}
+.cta-sub{font-size:13px;color:var(--tl);line-height:1.5;margin-bottom:1.1rem}
+.input-field{width:100%;padding:9px 12px;border:1px solid var(--bs);border-radius:10px;font-size:14px;font-family:'DM Sans',sans-serif;color:var(--td);background:#fff;margin-bottom:.65rem;transition:border-color .2s}
+.input-field:focus{outline:none;border-color:var(--orange)}
+.checkbox-row{display:flex;align-items:center;gap:8px;margin-bottom:.65rem;font-size:13px;color:var(--tm)}
+.checkbox-row input{width:15px;height:15px;accent-color:var(--orange)}
+.btn-primary{width:100%;padding:11px;background:var(--orange);color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:600;font-family:'DM Sans',sans-serif;cursor:pointer;letter-spacing:.02em;transition:background .2s,transform .1s;margin-top:.25rem}
+.btn-primary:hover{background:#b5461f}
+.btn-primary:active{transform:scale(0.98)}
+.btn-ghost{width:100%;padding:10px;background:transparent;color:var(--tm);border:1px solid var(--bs);border-radius:10px;font-size:13px;font-family:'DM Sans',sans-serif;cursor:pointer;margin-top:.5rem;transition:background .2s}
+.btn-ghost:hover{background:var(--cream)}
+
+/* SUCCESS */
+.success-msg{display:none;text-align:center;padding:1.5rem}
+.success-icon{width:50px;height:50px;background:#EBF5F0;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto .75rem;font-size:20px}
+.success-msg h3{color:var(--navy);font-family:'Playfair Display',serif;margin-bottom:.3rem}
+.success-msg p{font-size:13px;color:var(--tl);line-height:1.6}
+
+/* DISCLAIMER */
+.disclaimer{font-size:11px;color:var(--tl);line-height:1.6;margin-top:1rem;padding:9px 13px;background:var(--cream);border-radius:8px;border-left:3px solid var(--om)}
+
+/* FOOTER */
+footer{background:var(--navy);color:rgba(255,255,255,0.4);text-align:center;padding:1.5rem;font-size:12px}
+footer a{color:rgba(255,255,255,0.45);text-decoration:none}
+footer strong{color:rgba(255,255,255,0.65)}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-name">Mauricio <span>Cypriano</span></div>
+  <div class="hdr-links">
+    <a href="tel:4372411605">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.42 2 2 0 0 1 3.58 1h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.54a16 16 0 0 0 6 6l.91-.91a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 21.73 16z"/></svg>
+      (437) 241-1605
+    </a>
+    <a href="mailto:mauriciocyprianomortgages@gmail.com">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+      Email
+    </a>
+    <a href="https://instagram.com/mcypriano.mortgages" target="_blank">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1.5" fill="currentColor" stroke="none"/></svg>
+      @mcypriano.mortgages
+    </a>
+  </div>
+</div>
+
+<section class="hero">
+  <div class="hero-divider"></div>
+  <div class="hero-name">Mauricio <span>Cypriano</span></div>
+  <div class="hero-title">Mortgage Agent · Ontario</div>
+  <div class="hero-divider"></div>
+  <div style="height:.75rem"></div>
+  <div class="hero-badge">Free Mortgage Calculator</div>
+  <div class="hero-sub">Find your monthly payment — or discover how much home you can afford.</div>
+</section>
+
+<div class="main-wrap">
+  <div class="grid">
+
+    <!-- LEFT: INPUTS -->
+    <div>
+      <div class="card">
+
+        <!-- MODE TOGGLE -->
+        <div class="mode-toggle">
+          <button class="mode-btn active" id="btn-payment" onclick="setMode('payment')">Calculate my payment</button>
+          <button class="mode-btn" id="btn-afford" onclick="setMode('afford')">How much can I afford?</button>
+        </div>
+
+        <div class="ontario-tag">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          Based on Ontario guidelines
+        </div>
+
+        <div class="card-title">Your financial info</div>
+
+        <div class="field">
+          <label>Annual gross income</label>
+          <div class="slider-row">
+            <input type="range" id="income" min="40000" max="500000" step="5000" value="120000" oninput="calculate()">
+            <span class="slider-val" id="income-out">$120,000</span>
+          </div>
+        </div>
+
+        <!-- PAYMENT MODE: property value -->
+        <div id="field-price" class="field">
+          <label>Property value</label>
+          <div class="slider-row">
+            <input type="range" id="price" min="200000" max="2000000" step="10000" value="650000" oninput="calculate()">
+            <span class="slider-val" id="price-out">$650,000</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Down payment (%)</label>
+          <div class="slider-row">
+            <input type="range" id="down_pct" min="5" max="50" step="1" value="20" oninput="calculate()">
+            <span class="slider-val" id="down-out">20%</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Amortization period</label>
+          <select id="amort" onchange="calculate()">
+            <option value="120">10 years (120 months)</option>
+            <option value="180">15 years (180 months)</option>
+            <option value="240">20 years (240 months)</option>
+            <option value="300" selected>25 years (300 months)</option>
+            <option value="360">30 years (360 months)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Interest rate (annual)</label>
+          <div class="slider-row">
+            <input type="range" id="rate" min="3" max="10" step="0.1" value="5.5" oninput="calculate()">
+            <span class="slider-val" id="rate-out">5.50%</span>
+          </div>
+          <div class="rate-hint">
+            <span>Typical today: 4.8% – 5.5%</span>
+            <button class="rate-link" onclick="useTypicalRate()">Use today's rate</button>
+          </div>
+        </div>
+
+        <div class="card-title" style="margin-top:1rem">Monthly costs</div>
+
+        <div class="field">
+          <label>Property tax (estimated/month)</label>
+          <div class="slider-row">
+            <input type="range" id="tax" min="0" max="1000" step="25" value="350" oninput="calculate()">
+            <span class="slider-val" id="tax-out">$350</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Heating (estimated/month)</label>
+          <div class="slider-row">
+            <input type="range" id="heating" min="0" max="400" step="10" value="150" oninput="calculate()">
+            <span class="slider-val" id="heating-out">$150</span>
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <span class="toggle-label">Include condo fees</span>
+          <label class="toggle-switch">
+            <input type="checkbox" id="condo-toggle" onchange="toggleCondo()">
+            <span class="toggle-track"></span>
+            <span class="toggle-thumb"></span>
+          </label>
+        </div>
+
+        <div id="condo-field" class="field" style="display:none;margin-top:.85rem">
+          <label>Condo fees (monthly)</label>
+          <div class="slider-row">
+            <input type="range" id="condo" min="0" max="1200" step="25" value="400" oninput="calculate()">
+            <span class="slider-val" id="condo-out">$400</span>
+          </div>
+        </div>
+
+        <div class="disclaimer">⚠️ Estimates only. Actual qualification depends on your credit profile, lender, and current market conditions. Contact Mauricio for a personalized assessment.</div>
+      </div>
+    </div>
+
+    <!-- RIGHT: RESULTS -->
+    <div>
+      <div class="card">
+        <div class="card-title" id="results-title">Your estimate</div>
+
+        <div id="cmhc-note" class="cmhc-note"></div>
+
+        <div class="metrics" id="metrics-payment">
+          <div class="metric">
+            <div class="metric-label">Down payment</div>
+            <div class="metric-val" id="res-down">–</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Mortgage amount</div>
+            <div class="metric-val" id="res-mortgage">–</div>
+          </div>
+          <div class="metric full">
+            <div class="metric-label">Monthly mortgage payment</div>
+            <div class="metric-val" id="res-monthly">–</div>
+          </div>
+        </div>
+
+        <!-- AFFORD MODE result -->
+        <div class="metrics" id="metrics-afford" style="display:none">
+          <div class="metric highlight">
+            <div class="metric-label">Max home price you can afford</div>
+            <div class="metric-val" id="res-afford-price">–</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Down payment needed</div>
+            <div class="metric-val" id="res-afford-down">–</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Monthly payment</div>
+            <div class="metric-val" id="res-afford-monthly">–</div>
+          </div>
+        </div>
+
+        <div class="breakdown">
+          <div class="br-row"><span>Mortgage payment</span><strong id="bk-mortgage">–</strong></div>
+          <div class="br-row"><span>Property tax</span><strong id="bk-tax">–</strong></div>
+          <div class="br-row"><span>Heating</span><strong id="bk-heating">–</strong></div>
+          <div class="br-row" id="bk-condo-row" style="display:none"><span>Condo fees</span><strong id="bk-condo">–</strong></div>
+          <div class="br-row total-row"><span>Total monthly cost</span><strong id="bk-total">–</strong></div>
+          <div class="br-row" style="margin-top:6px"><span>GDS ratio (max 39%)</span><strong id="res-gds">–</strong></div>
+          <div class="br-row"><span>Max recommended payment</span><strong id="res-max">–</strong></div>
+        </div>
+
+        <div class="bar-section">
+          <div class="bar-label-row"><span>Income commitment</span><span id="bar-pct">–</span></div>
+          <div class="bar-track"><div class="bar-fill" id="bar-fill" style="width:0%"></div></div>
+          <div class="bar-status" id="bar-status">–</div>
+        </div>
+      </div>
+
+      <!-- CHART -->
+      <div class="card">
+        <div class="card-title">Principal vs. interest</div>
+        <div class="chart-wrap"><canvas id="myChart"></canvas></div>
+        <div style="display:flex;gap:1rem;margin-top:.75rem;font-size:12px;color:var(--tl)">
+          <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--navy);margin-right:4px"></span>Principal</span>
+          <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--om);margin-right:4px"></span>Interest</span>
+        </div>
+      </div>
+
+      <!-- LEAD FORM -->
+      <div class="cta-card" id="lead-form">
+        <div class="cta-title">Ready to take the next step?</div>
+        <div class="cta-sub">Leave your info and Mauricio will contact you personally to find the best mortgage for your situation.</div>
+        <input class="input-field" type="text" id="l-name" placeholder="Full name">
+        <input class="input-field" type="tel" id="l-phone" placeholder="Phone number">
+        <input class="input-field" type="email" id="l-email" placeholder="Email address">
+        <div class="field">
+          <select class="input-field" id="l-timeline" style="margin-bottom:.65rem">
+            <option value="">Buying timeline...</option>
+            <option value="0-3 months">0–3 months</option>
+            <option value="3-6 months">3–6 months</option>
+            <option value="Just exploring">Just exploring</option>
+          </select>
+        </div>
+        <div class="checkbox-row">
+          <input type="checkbox" id="l-fthb">
+          <label for="l-fthb">First-time home buyer</label>
+        </div>
+        <div class="checkbox-row">
+          <input type="checkbox" id="l-preapproval">
+          <label for="l-preapproval">I want to get pre-approved</label>
+        </div>
+        <button class="btn-primary" onclick="submitLead()">Get a free consultation →</button>
+        <button class="btn-ghost" onclick="openWhatsApp()">💬 Message on WhatsApp</button>
+      </div>
+
+      <div class="success-msg" id="success">
+        <div class="success-icon">✓</div>
+        <h3>Thanks! We'll be in touch shortly.</h3>
+        <p>Mauricio will reach out to discuss your mortgage options.</p>
+        <p style="margin-top:.75rem">Call anytime: <strong><a href="tel:4372411605" style="color:var(--orange)">(437) 241-1605</a></strong></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <strong>Mauricio Cypriano</strong> — Mortgage Agent &nbsp;·&nbsp;
+  <a href="tel:4372411605">(437) 241-1605</a> &nbsp;·&nbsp;
+  <a href="mailto:mauriciocyprianomortgages@gmail.com">mauriciocyprianomortgages@gmail.com</a>
+  <br style="margin:.4rem 0">
+  <span>© 2026 MC Mortgages · Based on Ontario guidelines · Estimates for informational purposes only.</span>
+</footer>
+
+<script>
+const fmt = v => '$' + Math.round(v).toLocaleString('en-CA');
+const fmtPct = v => v.toFixed(1) + '%';
+
+let mode = 'payment';
+let chartInstance = null;
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('btn-payment').classList.toggle('active', m === 'payment');
+  document.getElementById('btn-afford').classList.toggle('active', m === 'afford');
+  document.getElementById('field-price').style.display = m === 'payment' ? '' : 'none';
+  document.getElementById('metrics-payment').style.display = m === 'payment' ? '' : 'none';
+  document.getElementById('metrics-afford').style.display = m === 'afford' ? '' : 'none';
+  document.getElementById('results-title').textContent = m === 'payment' ? 'Your estimate' : 'How much you can afford';
+  calculate();
+}
+
+function toggleCondo() {
+  const on = document.getElementById('condo-toggle').checked;
+  document.getElementById('condo-field').style.display = on ? '' : 'none';
+  document.getElementById('bk-condo-row').style.display = on ? '' : 'none';
+  calculate();
+}
+
+function useTypicalRate() {
+  document.getElementById('rate').value = 5.2;
+  calculate();
+}
+
+function cmhcRate(downPct) {
+  if (downPct >= 20) return 0;
+  if (downPct >= 15) return 0.028;
+  if (downPct >= 10) return 0.031;
+  return 0.04;
+}
+
+function calcMonthly(principal, annualRate, n) {
+  const r = annualRate / 100 / 12;
+  if (r === 0) return principal / n;
+  return principal * (r * Math.pow(1+r, n)) / (Math.pow(1+r, n) - 1);
+}
+
+function buildChart(principal, annualRate, n) {
+  const r = annualRate / 100 / 12;
+  const monthly = calcMonthly(principal, annualRate, n);
+  const years = Math.round(n / 12);
+  const labels = [], prinData = [], intData = [];
+  let bal = principal;
+  for (let y = 1; y <= years; y++) {
+    let yPrin = 0, yInt = 0;
+    for (let m = 0; m < 12 && bal > 0; m++) {
+      const intPmt = bal * r;
+      const prinPmt = Math.min(monthly - intPmt, bal);
+      yInt += intPmt; yPrin += prinPmt; bal -= prinPmt;
+    }
+    labels.push('Yr ' + y);
+    prinData.push(Math.round(yPrin));
+    intData.push(Math.round(yInt));
+  }
+  if (chartInstance) chartInstance.destroy();
+  const ctx = document.getElementById('myChart').getContext('2d');
+  chartInstance = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Principal', data: prinData, backgroundColor: '#1E2D40', borderRadius: 2 },
+        { label: 'Interest',  data: intData,  backgroundColor: '#E8A088', borderRadius: 2 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: {
+        callbacks: { label: ctx => ' ' + fmt(ctx.raw) }
+      }},
+      scales: {
+        x: { stacked: true, grid: { display: false }, ticks: { font: { size: 10 }, maxTicksLimit: 10 } },
+        y: { stacked: true, grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { font: { size: 10 }, callback: v => '$' + (v/1000).toFixed(0) + 'k' } }
+      }
+    }
+  });
+}
+
+function calculate() {
+  const annualIncome = +document.getElementById('income').value;
+  const downPct = +document.getElementById('down_pct').value;
+  const n = +document.getElementById('amort').value;
+  const annualRate = +document.getElementById('rate').value;
+  const tax = +document.getElementById('tax').value;
+  const heating = +document.getElementById('heating').value;
+  const condoOn = document.getElementById('condo-toggle').checked;
+  const condo = condoOn ? +document.getElementById('condo').value : 0;
+  const monthlyIncome = annualIncome / 12;
+
+  // Update display values
+  document.getElementById('income-out').textContent = fmt(annualIncome);
+  document.getElementById('down-out').textContent = downPct + '%';
+  document.getElementById('rate-out').textContent = annualRate.toFixed(2) + '%';
+  document.getElementById('tax-out').textContent = fmt(tax);
+  document.getElementById('heating-out').textContent = fmt(heating);
+  document.getElementById('condo-out').textContent = fmt(condo);
+
+  let price, down, mortgage, monthly, cmhcAmt;
+
+  if (mode === 'payment') {
+    price = +document.getElementById('price').value;
+    document.getElementById('price-out').textContent = fmt(price);
+    down = price * downPct / 100;
+    const baseMortgage = price - down;
+    const cr = cmhcRate(downPct);
+    cmhcAmt = baseMortgage * cr;
+    mortgage = baseMortgage + cmhcAmt;
+    monthly = calcMonthly(mortgage, annualRate, n);
+
+    document.getElementById('res-down').textContent = fmt(down);
+    document.getElementById('res-mortgage').textContent = fmt(mortgage);
+    document.getElementById('res-monthly').textContent = fmt(monthly);
+    buildChart(mortgage, annualRate, n);
+
+  } else {
+    // Afford mode: solve for max price using GDS 39%
+    // (monthly_mortgage + tax + heating + condo) / monthlyIncome <= 0.39
+    const maxMortgagePayment = monthlyIncome * 0.39 - tax - heating - condo;
+    if (maxMortgagePayment <= 0) {
+      document.getElementById('res-afford-price').textContent = 'Costs too high';
+      document.getElementById('res-afford-down').textContent = '–';
+      document.getElementById('res-afford-monthly').textContent = '–';
+      return;
+    }
+    const r = annualRate / 100 / 12;
+    const factor = r > 0 ? (Math.pow(1+r,n)-1)/(r*Math.pow(1+r,n)) : n;
+    // mortgage = maxMortgagePayment * factor; price = mortgage/(1-downPct/100) accounting for CMHC
+    const cr = cmhcRate(downPct);
+    const baseMortgageFactor = 1 + (downPct < 20 ? cr : 0);
+    const baseMortgage = maxMortgagePayment * factor / baseMortgageFactor;
+    price = baseMortgage / (1 - downPct/100);
+    down = price * downPct / 100;
+    cmhcAmt = baseMortgage * cr;
+    mortgage = baseMortgage + cmhcAmt;
+    monthly = calcMonthly(mortgage, annualRate, n);
+
+    document.getElementById('res-afford-price').textContent = fmt(price);
+    document.getElementById('res-afford-down').textContent = fmt(down);
+    document.getElementById('res-afford-monthly').textContent = fmt(monthly);
+    buildChart(mortgage, annualRate, n);
+  }
+
+  // CMHC note
+  const cmhcEl = document.getElementById('cmhc-note');
+  if (downPct < 20 && cmhcAmt > 0) {
+    cmhcEl.style.display = 'block';
+    cmhcEl.innerHTML = '🏦 <strong>CMHC mortgage insurance required</strong> — Down payment under 20%. <strong>' + fmt(cmhcAmt) + '</strong> insurance premium added to your mortgage.';
+  } else {
+    cmhcEl.style.display = 'none';
+  }
+
+  // Breakdown
+  const totalMonthly = monthly + tax + heating + condo;
+  document.getElementById('bk-mortgage').textContent = fmt(monthly);
+  document.getElementById('bk-tax').textContent = fmt(tax);
+  document.getElementById('bk-heating').textContent = fmt(heating);
+  document.getElementById('bk-condo').textContent = fmt(condo);
+  document.getElementById('bk-total').textContent = fmt(totalMonthly);
+
+  // GDS uses full housing costs
+  const gds = (totalMonthly / monthlyIncome) * 100;
+  const maxPmt = monthlyIncome * 0.39;
+  document.getElementById('res-gds').textContent = fmtPct(gds);
+  document.getElementById('res-max').textContent = fmt(maxPmt) + '/mo';
+
+  // Bar
+  const barW = Math.min(gds, 100);
+  const barEl = document.getElementById('bar-fill');
+  const statusEl = document.getElementById('bar-status');
+  document.getElementById('bar-fill').style.width = barW + '%';
+  document.getElementById('bar-pct').textContent = fmtPct(gds);
+
+  if (gds <= 32) {
+    barEl.style.background = '#2F855A';
+    statusEl.innerHTML = '<span style="color:#2F855A">✓ Strong profile — well within qualification range</span>';
+  } else if (gds <= 39) {
+    barEl.style.background = '#B7791F';
+    statusEl.innerHTML = '<span style="color:#B7791F">⚠ Approaching the 39% GDS limit — qualification possible</span>';
+  } else if (gds <= 44) {
+    barEl.style.background = '#C53030';
+    statusEl.innerHTML = '<span style="color:#C53030">✗ Above standard GDS limit — alternative lenders may be required</span><br><span style="color:var(--tl);font-size:11px">Speak with Mauricio to explore your options</span>';
+  } else {
+    barEl.style.background = '#C53030';
+    statusEl.innerHTML = '<span style="color:#C53030">✗ You may not qualify with traditional lenders at this price</span><br><span style="color:var(--tl);font-size:11px">Mauricio can help find alternative solutions</span>';
+  }
+}
+
+function submitLead() {
+  const name = document.getElementById('l-name').value.trim();
+  const phone = document.getElementById('l-phone').value.trim();
+  const email = document.getElementById('l-email').value.trim();
+  const timeline = document.getElementById('l-timeline').value;
+  const fthb = document.getElementById('l-fthb').checked;
+  const preapproval = document.getElementById('l-preapproval').checked;
+  if (!name || !phone || !email) { alert('Please fill in your name, phone, and email.'); return; }
+
+  const monthly = document.getElementById(mode === 'payment' ? 'res-monthly' : 'res-afford-monthly').textContent;
+  const priceVal = mode === 'payment' ? document.getElementById('price-out').textContent : document.getElementById('res-afford-price').textContent;
+
+  const subject = encodeURIComponent('New Mortgage Lead – ' + name);
+  const body = encodeURIComponent(
+    'New lead from your mortgage calculator:\n\n' +
+    'Name: ' + name + '\n' +
+    'Phone: ' + phone + '\n' +
+    'Email: ' + email + '\n' +
+    'Timeline: ' + (timeline || 'Not specified') + '\n' +
+    'First-time buyer: ' + (fthb ? 'Yes' : 'No') + '\n' +
+    'Pre-approval interest: ' + (preapproval ? 'Yes' : 'No') + '\n\n' +
+    '--- Simulation (' + (mode === 'payment' ? 'Payment calculator' : 'Affordability calculator') + ') ---\n' +
+    'Property value: ' + priceVal + '\n' +
+    'Monthly payment: ' + monthly + '\n' +
+    'GDS ratio: ' + document.getElementById('res-gds').textContent
+  );
+  window.location.href = 'mailto:mauriciocyprianomortgages@gmail.com?subject=' + subject + '&body=' + body;
+  document.getElementById('lead-form').style.display = 'none';
+  document.getElementById('success').style.display = 'block';
+}
+
+function openWhatsApp() {
+  const monthly = document.getElementById(mode === 'payment' ? 'res-monthly' : 'res-afford-monthly').textContent;
+  const priceVal = mode === 'payment' ? document.getElementById('price-out').textContent : document.getElementById('res-afford-price').textContent;
+  const msg = encodeURIComponent('Hi Mauricio! I used your mortgage calculator. Property: ' + priceVal + ', estimated monthly payment: ' + monthly + '. I\'d like to learn more about my options.');
+  window.open('https://wa.me/14372411605?text=' + msg, '_blank');
+}
+
+calculate();
+</script>
+</body>
+</html>
